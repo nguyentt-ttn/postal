@@ -1,12 +1,12 @@
-import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query';
-import { storageService } from '@/lib/storage';
-import type { Bag, PostalItem } from '@/types';
+import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
+import { storageService } from "@/lib/storage";
+import type { Bag, PostalItem } from "@/types";
 
 export const useLocalStorage = () => {
   const queryClient = useQueryClient();
 
   const bagsQuery = useQuery({
-    queryKey: ['bags'],
+    queryKey: ["bags"],
     queryFn: () => storageService.getBags(),
   });
 
@@ -16,22 +16,26 @@ export const useLocalStorage = () => {
       return Promise.resolve(bag);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['bags'] });
+      queryClient.invalidateQueries({ queryKey: ["bags"] });
     },
   });
 
   const itemsQuery = useQuery({
-    queryKey: ['items'],
+    queryKey: ["items"],
     queryFn: () => storageService.getItems(),
   });
 
   const saveItemMutation = useMutation({
     mutationFn: (item: PostalItem) => {
-      storageService.saveItem(item);
+      const result = storageService.saveItem(item);
+      if (!result.success) {
+        return Promise.reject(new Error(result.message));
+      }
+
       return Promise.resolve(item);
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['items'] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["items"] });
     },
   });
 

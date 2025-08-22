@@ -19,10 +19,41 @@ export const storageService = {
   },
 
   // Postal items operations
-  saveItem: (item: PostalItem): void => {
+  // saveItem: (item: PostalItem): void => {
+  //   const items = storageService.getItems();
+  //   const exists = items.some((i) => i.trackingNo === item.trackingNo);
+  //   if (exists) {
+  //     return { success: false, message: "Tracking number đã tồn tại!" };
+  //   }
+  //   items.push(item);
+  //   localStorage.setItem(ITEMS_STORAGE_KEY, JSON.stringify(items));
+  // },
+  saveItem: (item: PostalItem): { success: boolean; message: string, updated?: boolean } => {
     const items = storageService.getItems();
+
+    // check trùng trackingNo
+    const exists = items.findIndex((i) => i.trackingNo === item.trackingNo);
+    if (exists !== -1) {
+      if (items[exists].weight === item.weight) {
+        items[exists] = {...items[exists], ...item}; 
+        return {
+          success: false,
+          message: "Tracking number đã tồn tại với cùng trọng lượng!",
+        };
+      } else {
+        // Nếu trùng trackingNo nhưng khác trọng lượng thì cập nhật trọng lượng
+        items[exists].weight = item.weight;
+        localStorage.setItem(ITEMS_STORAGE_KEY, JSON.stringify(items));
+        return { success: true, message: "Cập nhật trọng lượng thành công!", updated: true };
+      }
+      // console.error("Tracking number đã tồn tại!", item.trackingNo);
+      // return { success: false, message: "Tracking number đã tồn tại!" };
+    }
+
     items.push(item);
     localStorage.setItem(ITEMS_STORAGE_KEY, JSON.stringify(items));
+
+    return { success: true, message: "Thêm item thành công!" };
   },
 
   getItems: (): PostalItem[] => {

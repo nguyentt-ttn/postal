@@ -1050,7 +1050,7 @@ interface BagListProps {
 }
 
 export const BagList = ({ onBack }: BagListProps) => {
-  const { bags, items, saveItem } = useLocalStorage();
+  const { bags, items } = useLocalStorage();
   const [localItems, setLocalItems] = useState<PostalItem[]>(items);
   const [pdfBase64, setPdfBase64] = useState<string>('');
 
@@ -1105,17 +1105,45 @@ export const BagList = ({ onBack }: BagListProps) => {
     };
 
     try {
-      await saveItem(item);
-      setLocalItems(prev => [...prev, item]);
+      const result = await storageService.saveItem(item);
+
+      if (!result.success) {
+        // Nếu đã tồn tại thì hiện alert và dừng lại, không push vào state
+        Swal.fire({
+          icon: 'error',
+          title: 'TrackingNo đã tồn tại!',
+          text: 'Mã bưu gửi này đã được thêm trước đó.',
+          showConfirmButton: false,
+          timer: 1500
+        });
+        return;
+      }
+
+      if (result.updated) {
+        Swal.fire({
+          icon: "info",
+          title: "Đã cập nhật",
+          text: result.message,
+          showConfirmButton: false,
+          timer: 1500
+        });
+
+        setLocalItems(prev =>
+          prev.map(i =>
+            i.trackingNo === item.trackingNo ? { ...i, weight: item.weight } : i
+          ))
+
+      } else {
+        Swal.fire({
+          icon: 'success',
+          title: 'Bưu gửi đã được thêm thành công!',
+          showConfirmButton: false,
+          timer: 1500
+        });
+        setLocalItems(prev => [...prev, item]);
+      }
+      // setLocalItems(prev => [...prev, item]);
       form.reset();
-
-      Swal.fire({
-        icon: 'success',
-        title: 'Bưu gửi đã được thêm thành công!',
-        showConfirmButton: false,
-        timer: 1500
-      });
-
     } catch (err) {
       console.error(err);
       Swal.fire({
